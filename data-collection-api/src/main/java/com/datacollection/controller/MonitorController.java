@@ -22,10 +22,12 @@ public class MonitorController {
     
     @Operation(summary = "获取预警列表")
     @GetMapping("/alerts")
-    public ApiResponse<List<Alert>> getAlerts(
+    public ApiResponse<PageResponse<Alert>> getAlerts(
             @RequestParam(required = false) String status,
-            @RequestParam(required = false) String level) {
-        return ApiResponse.success(monitorService.getAlerts(status, level));
+            @RequestParam(required = false) String level,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int pageSize) {
+        return ApiResponse.success(monitorService.getAlerts(status, level, page, pageSize));
     }
     
     @Operation(summary = "获取预警详情")

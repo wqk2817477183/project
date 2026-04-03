@@ -1,9 +1,16 @@
 package com.datacollection.service.impl;
 
 import com.datacollection.entity.Person;
+import com.datacollection.entity.SocialAccount;
+import com.datacollection.entity.Website;
 import com.datacollection.repository.PersonRepository;
+import com.datacollection.repository.SocialAccountRepository;
+import com.datacollection.repository.WebsiteRepository;
 import com.datacollection.service.PersonService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,6 +21,8 @@ import java.util.List;
 public class PersonServiceImpl implements PersonService {
     
     private final PersonRepository personRepository;
+    private final WebsiteRepository websiteRepository;
+    private final SocialAccountRepository socialAccountRepository;
     
     @Override
     @Transactional
@@ -47,12 +56,23 @@ public class PersonServiceImpl implements PersonService {
     }
     
     @Override
-    public List<Person> searchPersons(String keyword, String country, String role) {
-        return personRepository.searchPersons(keyword, country, role);
+    public Page<Person> searchPersons(String keyword, String country, String role, int page, int size) {
+        Pageable pageable = PageRequest.of(page - 1, size);
+        return personRepository.searchPersons(keyword, country, role, pageable);
     }
     
     @Override
     public Long countActive() {
         return personRepository.countActive();
+    }
+    
+    @Override
+    public List<Website> getPersonWebsites(Long personId) {
+        return websiteRepository.findByOwnerId(personId);
+    }
+    
+    @Override
+    public List<SocialAccount> getPersonAccounts(Long personId) {
+        return socialAccountRepository.findByOwnerIdAndOwnerType(personId, "person");
     }
 }

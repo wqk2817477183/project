@@ -10,9 +10,9 @@ import java.util.List;
 public interface MonitorService {
     
     /**
-     * 获取预警列表
+     * 获取预警列表（分页）
      */
-    List<Alert> getAlerts(String status, String level);
+    PageResponse<Alert> getAlerts(String status, String level, int page, int size);
     
     /**
      * 获取预警详情

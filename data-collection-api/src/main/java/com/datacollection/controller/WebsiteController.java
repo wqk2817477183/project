@@ -2,11 +2,14 @@ package com.datacollection.controller;
 
 import com.datacollection.dto.*;
 import com.datacollection.entity.Website;
+import com.datacollection.entity.WebsiteChannel;
 import com.datacollection.service.WebsiteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 /**
@@ -54,17 +57,47 @@ public class WebsiteController {
     
     @Operation(summary = "搜索网站")
     @GetMapping("/search")
-    public ApiResponse<List<Website>> searchWebsites(
+    public ApiResponse<Page<Website>> searchWebsites(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String language,
             @RequestParam(required = false) String domain,
-            @RequestParam(required = false) String sourceType) {
-        return ApiResponse.success(websiteService.searchWebsites(keyword, language, domain, sourceType));
+            @RequestParam(required = false) String sourceType,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int pageSize) {
+        return ApiResponse.success(websiteService.searchWebsites(keyword, language, domain, sourceType, page, pageSize));
     }
     
     @Operation(summary = "获取网站数量")
     @GetMapping("/count")
     public ApiResponse<Long> countWebsites() {
         return ApiResponse.success(websiteService.countActive());
+    }
+    
+    @Operation(summary = "获取网站栏目列表")
+    @GetMapping("/{id}/channels")
+    public ApiResponse<List<WebsiteChannel>> getWebsiteChannels(@PathVariable Long id) {
+        return ApiResponse.success(websiteService.getWebsiteChannels(id));
+    }
+    
+    @Operation(summary = "添加网站栏目")
+    @PostMapping("/{id}/channels")
+    public ApiResponse<WebsiteChannel> addChannel(@PathVariable Long id, @RequestBody WebsiteChannel channel) {
+        return ApiResponse.success("栏目添加成功", websiteService.addChannel(id, channel));
+    }
+    
+    @Operation(summary = "更新网站栏目")
+    @PutMapping("/{id}/channels/{channelId}")
+    public ApiResponse<WebsiteChannel> updateChannel(
+            @PathVariable Long id,
+            @PathVariable Long channelId,
+            @RequestBody WebsiteChannel channel) {
+        return ApiResponse.success("栏目更新成功", websiteService.updateChannel(id, channelId, channel));
+    }
+    
+    @Operation(summary = "删除网站栏目")
+    @DeleteMapping("/{id}/channels/{channelId}")
+    public ApiResponse<Void> deleteChannel(@PathVariable Long id, @PathVariable Long channelId) {
+        websiteService.deleteChannel(id, channelId);
+        return ApiResponse.success("栏目删除成功");
     }
 }

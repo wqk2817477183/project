@@ -1,6 +1,10 @@
 package com.datacollection.service;
 
 import com.datacollection.entity.Person;
+import com.datacollection.entity.SocialAccount;
+import com.datacollection.entity.Website;
+import org.springframework.data.domain.Page;
+
 import java.util.List;
 
 /**
@@ -31,10 +35,20 @@ public interface PersonService {
     /**
      * 搜索人物
      */
-    List<Person> searchPersons(String keyword, String country, String role);
+    Page<Person> searchPersons(String keyword, String country, String role, int page, int size);
     
     /**
      * 获取活跃人物数量
      */
     Long countActive();
+    
+    /**
+     * 获取人物关联的网站
+     */
+    List<Website> getPersonWebsites(Long personId);
+    
+    /**
+     * 获取人物关联的社交账号
+     */
+    List<SocialAccount> getPersonAccounts(Long personId);
 }

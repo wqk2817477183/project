@@ -1,6 +1,8 @@
 package com.datacollection.service;
 
 import com.datacollection.entity.SocialAccount;
+import org.springframework.data.domain.Page;
+
 import java.util.List;
 
 /**
@@ -36,7 +38,7 @@ public interface SocialAccountService {
     /**
      * 搜索账号
      */
-    List<SocialAccount> searchAccounts(String keyword, String platform, String domain);
+    Page<SocialAccount> searchAccounts(String keyword, String platform, String domain, int page, int size);
     
     /**
      * 按平台获取账号

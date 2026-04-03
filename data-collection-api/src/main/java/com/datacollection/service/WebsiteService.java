@@ -2,6 +2,9 @@ package com.datacollection.service;
 
 import com.datacollection.dto.*;
 import com.datacollection.entity.Website;
+import com.datacollection.entity.WebsiteChannel;
+import org.springframework.data.domain.Page;
+
 import java.util.List;
 
 /**
@@ -37,10 +40,30 @@ public interface WebsiteService {
     /**
      * 搜索网站
      */
-    List<Website> searchWebsites(String keyword, String language, String domain, String sourceType);
+    Page<Website> searchWebsites(String keyword, String language, String domain, String sourceType, int page, int size);
     
     /**
      * 获取网站统计
      */
     Long countActive();
+    
+    /**
+     * 获取网站栏目列表
+     */
+    List<WebsiteChannel> getWebsiteChannels(Long websiteId);
+    
+    /**
+     * 添加网站栏目
+     */
+    WebsiteChannel addChannel(Long websiteId, WebsiteChannel channel);
+    
+    /**
+     * 更新网站栏目
+     */
+    WebsiteChannel updateChannel(Long websiteId, Long channelId, WebsiteChannel channel);
+    
+    /**
+     * 删除网站栏目
+     */
+    void deleteChannel(Long websiteId, Long channelId);
 }

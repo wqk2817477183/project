@@ -6,7 +6,9 @@ import com.datacollection.service.SocialAccountService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 /**
@@ -54,11 +56,13 @@ public class SocialAccountController {
     
     @Operation(summary = "搜索账号")
     @GetMapping("/search")
-    public ApiResponse<List<SocialAccount>> searchAccounts(
+    public ApiResponse<Page<SocialAccount>> searchAccounts(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String platform,
-            @RequestParam(required = false) String domain) {
-        return ApiResponse.success(socialAccountService.searchAccounts(keyword, platform, domain));
+            @RequestParam(required = false) String domain,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ApiResponse.success(socialAccountService.searchAccounts(keyword, platform, domain, page, size));
     }
     
     @Operation(summary = "按平台获取账号")

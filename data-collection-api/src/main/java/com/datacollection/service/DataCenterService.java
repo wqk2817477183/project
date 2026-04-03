@@ -2,12 +2,20 @@ package com.datacollection.service;
 
 import com.datacollection.dto.*;
 import com.datacollection.entity.CollectData;
+import org.springframework.data.domain.Page;
 import java.util.List;
 
 /**
  * 数据中心服务接口
  */
 public interface DataCenterService {
+    
+    /**
+     * 分页查询采集数据列表
+     */
+    Page<CollectData> listData(String mainTab, String sourceType, String platform, 
+                                String keyword, String country, String language, 
+                                String category, int page, int size);
     
     /**
      * 高级搜索数据

@@ -2,9 +2,14 @@ package com.datacollection.service.impl;
 
 import com.datacollection.dto.*;
 import com.datacollection.entity.Website;
+import com.datacollection.entity.WebsiteChannel;
+import com.datacollection.repository.WebsiteChannelRepository;
 import com.datacollection.repository.WebsiteRepository;
 import com.datacollection.service.WebsiteService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +20,7 @@ import java.util.List;
 public class WebsiteServiceImpl implements WebsiteService {
     
     private final WebsiteRepository websiteRepository;
+    private final WebsiteChannelRepository websiteChannelRepository;
     
     @Override
     @Transactional
@@ -64,12 +70,58 @@ public class WebsiteServiceImpl implements WebsiteService {
     }
     
     @Override
-    public List<Website> searchWebsites(String keyword, String language, String domain, String sourceType) {
-        return websiteRepository.searchWebsites(keyword, language, domain, sourceType);
+    public Page<Website> searchWebsites(String keyword, String language, String domain, String sourceType, int page, int size) {
+        Pageable pageable = PageRequest.of(page - 1, size);
+        Page<Website> websites = websiteRepository.searchWebsites(keyword, language, domain, sourceType, pageable);
+        for (Website website : websites) {
+            List<WebsiteChannel> byWebsiteId = websiteChannelRepository.findByWebsiteId(website.getId());
+            website.setWebsiteChannels(byWebsiteId);
+        }
+        return websites;
     }
     
     @Override
     public Long countActive() {
         return websiteRepository.countActive();
+    }
+    
+    @Override
+    public List<WebsiteChannel> getWebsiteChannels(Long websiteId) {
+        return websiteChannelRepository.findByWebsiteId(websiteId);
+    }
+    
+    @Override
+    @Transactional
+    public WebsiteChannel addChannel(Long websiteId, WebsiteChannel channel) {
+        websiteRepository.findById(websiteId)
+                .orElseThrow(() -> new RuntimeException("网站不存在"));
+        channel.setWebsiteId(websiteId);
+        channel.setStatus(1);
+        return websiteChannelRepository.save(channel);
+    }
+    
+    @Override
+    @Transactional
+    public WebsiteChannel updateChannel(Long websiteId, Long channelId, WebsiteChannel channel) {
+        WebsiteChannel existing = websiteChannelRepository.findById(channelId)
+                .orElseThrow(() -> new RuntimeException("栏目不存在"));
+        if (!existing.getWebsiteId().equals(websiteId)) {
+            throw new RuntimeException("栏目不属于该网站");
+        }
+        channel.setId(channelId);
+        channel.setWebsiteId(websiteId);
+        return websiteChannelRepository.save(channel);
+    }
+    
+    @Override
+    @Transactional
+    public void deleteChannel(Long websiteId, Long channelId) {
+        WebsiteChannel channel = websiteChannelRepository.findById(channelId)
+                .orElseThrow(() -> new RuntimeException("栏目不存在"));
+        if (!channel.getWebsiteId().equals(websiteId)) {
+            throw new RuntimeException("栏目不属于该网站");
+        }
+        channel.setStatus(0);
+        websiteChannelRepository.save(channel);
     }
 }

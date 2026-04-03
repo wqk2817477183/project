@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
  * 订阅账号管理控制器
  */
 @RestController
-@RequestMapping("/api/subscription")
+@RequestMapping("/subscription")
 @RequiredArgsConstructor
 @Tag(name = "订阅账号管理", description = "网站订阅账号和社交平台订阅账号管理接口")
 public class SubscriptionController {

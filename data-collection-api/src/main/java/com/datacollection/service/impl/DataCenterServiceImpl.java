@@ -5,6 +5,9 @@ import com.datacollection.entity.CollectData;
 import com.datacollection.repository.CollectDataRepository;
 import com.datacollection.service.DataCenterService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -15,6 +18,14 @@ import java.util.List;
 public class DataCenterServiceImpl implements DataCenterService {
     
     private final CollectDataRepository collectDataRepository;
+    
+    @Override
+    public Page<CollectData> listData(String mainTab, String sourceType, String platform, 
+                                       String keyword, String country, String language, 
+                                       String category, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page - 1, size, Sort.by(Sort.Direction.DESC, "collectTime"));
+        return collectDataRepository.searchDataPage(mainTab, sourceType, platform, keyword, country, language, category, pageRequest);
+    }
     
     @Override
     public List<CollectData> searchData(String mainTab, String sourceType, String platform, 

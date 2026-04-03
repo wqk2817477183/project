@@ -42,8 +42,10 @@ public class TaskServiceImpl implements TaskService {
         if ("immediate".equals(request.getStartTime())) {
             task.setStartTime(LocalDateTime.now());
             task.setStatus(TaskStatus.RUNNING);
-        } else {
+        } else if (request.getScheduledTime() != null) {
             task.setStartTime(LocalDateTime.parse(request.getScheduledTime()));
+        } else {
+            task.setStartTime(LocalDateTime.now());
         }
         
         return taskRepository.save(task);

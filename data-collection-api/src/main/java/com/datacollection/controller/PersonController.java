@@ -2,11 +2,15 @@ package com.datacollection.controller;
 
 import com.datacollection.dto.ApiResponse;
 import com.datacollection.entity.Person;
+import com.datacollection.entity.SocialAccount;
+import com.datacollection.entity.Website;
 import com.datacollection.service.PersonService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 /**
@@ -47,16 +51,30 @@ public class PersonController {
     
     @Operation(summary = "搜索人物")
     @GetMapping("/search")
-    public ApiResponse<List<Person>> searchPersons(
+    public ApiResponse<Page<Person>> searchPersons(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String country,
-            @RequestParam(required = false) String role) {
-        return ApiResponse.success(personService.searchPersons(keyword, country, role));
+            @RequestParam(required = false) String role,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ApiResponse.success(personService.searchPersons(keyword, country, role, page, size));
     }
     
     @Operation(summary = "获取人物数量")
     @GetMapping("/count")
     public ApiResponse<Long> countPersons() {
         return ApiResponse.success(personService.countActive());
+    }
+    
+    @Operation(summary = "获取人物关联的网站")
+    @GetMapping("/{id}/websites")
+    public ApiResponse<List<Website>> getPersonWebsites(@PathVariable Long id) {
+        return ApiResponse.success(personService.getPersonWebsites(id));
+    }
+    
+    @Operation(summary = "获取人物关联的社交账号")
+    @GetMapping("/{id}/accounts")
+    public ApiResponse<List<SocialAccount>> getPersonAccounts(@PathVariable Long id) {
+        return ApiResponse.success(personService.getPersonAccounts(id));
     }
 }

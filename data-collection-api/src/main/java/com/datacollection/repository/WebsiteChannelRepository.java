@@ -11,4 +11,6 @@ public interface WebsiteChannelRepository extends JpaRepository<WebsiteChannel, 
     List<WebsiteChannel> findByWebsiteId(Long websiteId);
     
     void deleteByWebsiteId(Long websiteId);
+
+    long countByWebsiteId(Long id);
 }

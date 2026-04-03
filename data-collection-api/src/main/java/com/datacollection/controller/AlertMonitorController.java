@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
  * 预警监测任务控制器
  */
 @RestController
-@RequestMapping("/api/alert-monitor")
+@RequestMapping("/alert-monitor")
 @RequiredArgsConstructor
 @Tag(name = "预警监测管理", description = "预警监测任务的创建、管理和执行接口")
 public class AlertMonitorController {

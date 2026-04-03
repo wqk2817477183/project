@@ -62,7 +62,7 @@ public class SlaveSchedulerController {
             // 发送到Kafka
             dataMessageProducer.sendDataMessage(dataMessage);
             
-            return ResponseEntity.ok(Map.of(
+            return ResponseEntity.ok(Map.<String, Object>of(
                 "success", true,
                 "message", "数据已接收并发送",
                 "dataId", dataMessage.getDataId()
@@ -70,7 +70,7 @@ public class SlaveSchedulerController {
             
         } catch (Exception e) {
             log.error("[Slave] 处理数据失败: {}", e.getMessage(), e);
-            return ResponseEntity.internalServerError().body(Map.of(
+            return ResponseEntity.internalServerError().body(Map.<String, Object>of(
                 "success", false,
                 "message", "处理失败: " + e.getMessage()
             ));
@@ -100,7 +100,7 @@ public class SlaveSchedulerController {
                 successCount++;
             }
             
-            return ResponseEntity.ok(Map.of(
+            return ResponseEntity.ok(Map.<String, Object>of(
                 "success", true,
                 "message", "批量数据已接收",
                 "total", dataList.size(),
@@ -109,7 +109,7 @@ public class SlaveSchedulerController {
             
         } catch (Exception e) {
             log.error("[Slave] 批量处理数据失败: {}", e.getMessage(), e);
-            return ResponseEntity.internalServerError().body(Map.of(
+            return ResponseEntity.internalServerError().body(Map.<String, Object>of(
                 "success", false,
                 "message", "处理失败: " + e.getMessage()
             ));
@@ -169,7 +169,7 @@ public class SlaveSchedulerController {
         
         nodeRepository.save(node);
         
-        return ResponseEntity.ok(Map.of(
+        return ResponseEntity.ok(Map.<String, Object>of(
             "success", true,
             "message", "节点注册成功",
             "nodeId", node.getNodeId()
@@ -188,7 +188,7 @@ public class SlaveSchedulerController {
                     node.setUpdateTime(LocalDateTime.now());
                     nodeRepository.save(node);
                     
-                    return ResponseEntity.ok(Map.of(
+                    return ResponseEntity.ok(Map.<String, Object>of(
                         "success", true,
                         "message", "心跳更新成功"
                     ));

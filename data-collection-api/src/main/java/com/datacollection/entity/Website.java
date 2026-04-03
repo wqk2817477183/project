@@ -61,7 +61,11 @@ public class Website {
     
     @Column(columnDefinition = "TEXT")
     private String remark;
-    
+
+    //栏目列表
+    @Transient
+    private List<WebsiteChannel> websiteChannels;
+
     @PrePersist
     protected void onCreate() {
         createTime = LocalDateTime.now();

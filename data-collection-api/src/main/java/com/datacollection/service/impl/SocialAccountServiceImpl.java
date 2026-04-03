@@ -4,6 +4,9 @@ import com.datacollection.entity.SocialAccount;
 import com.datacollection.repository.SocialAccountRepository;
 import com.datacollection.service.SocialAccountService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,8 +66,9 @@ public class SocialAccountServiceImpl implements SocialAccountService {
     }
     
     @Override
-    public List<SocialAccount> searchAccounts(String keyword, String platform, String domain) {
-        return socialAccountRepository.searchAccounts(keyword, platform, domain);
+    public Page<SocialAccount> searchAccounts(String keyword, String platform, String domain, int page, int size) {
+        Pageable pageable = PageRequest.of(page - 1, size);
+        return socialAccountRepository.searchAccounts(keyword, platform, domain, pageable);
     }
     
     @Override

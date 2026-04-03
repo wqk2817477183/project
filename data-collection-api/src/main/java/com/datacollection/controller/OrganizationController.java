@@ -2,11 +2,15 @@ package com.datacollection.controller;
 
 import com.datacollection.dto.ApiResponse;
 import com.datacollection.entity.Organization;
+import com.datacollection.entity.SocialAccount;
+import com.datacollection.entity.Website;
 import com.datacollection.service.OrganizationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 /**
@@ -47,16 +51,30 @@ public class OrganizationController {
     
     @Operation(summary = "搜索组织")
     @GetMapping("/search")
-    public ApiResponse<List<Organization>> searchOrganizations(
+    public ApiResponse<Page<Organization>> searchOrganizations(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String country,
-            @RequestParam(required = false) String type) {
-        return ApiResponse.success(organizationService.searchOrganizations(keyword, country, type));
+            @RequestParam(required = false) String type,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ApiResponse.success(organizationService.searchOrganizations(keyword, country, type, page, size));
     }
     
     @Operation(summary = "获取组织数量")
     @GetMapping("/count")
     public ApiResponse<Long> countOrganizations() {
         return ApiResponse.success(organizationService.countActive());
+    }
+    
+    @Operation(summary = "获取组织关联的网站")
+    @GetMapping("/{id}/websites")
+    public ApiResponse<List<Website>> getOrganizationWebsites(@PathVariable Long id) {
+        return ApiResponse.success(organizationService.getOrganizationWebsites(id));
+    }
+    
+    @Operation(summary = "获取组织关联的社交账号")
+    @GetMapping("/{id}/accounts")
+    public ApiResponse<List<SocialAccount>> getOrganizationAccounts(@PathVariable Long id) {
+        return ApiResponse.success(organizationService.getOrganizationAccounts(id));
     }
 }

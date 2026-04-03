@@ -6,6 +6,7 @@ import com.datacollection.service.DataCenterService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +23,21 @@ import java.util.List;
 public class DataCenterController {
     
     private final DataCenterService dataCenterService;
+    
+    @Operation(summary = "获取采集数据列表", description = "分页查询采集数据列表，支持多条件筛选")
+    @GetMapping("/list")
+    public ApiResponse<Page<CollectData>> listData(
+            @RequestParam(required = false) String mainTab,
+            @RequestParam(required = false) String sourceType,
+            @RequestParam(required = false) String platform,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String country,
+            @RequestParam(required = false) String language,
+            @RequestParam(required = false) String category,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int pageSize) {
+        return ApiResponse.success(dataCenterService.listData(mainTab, sourceType, platform, keyword, country, language, category, page, pageSize));
+    }
     
     @Operation(summary = "搜索数据")
     @GetMapping("/search")
