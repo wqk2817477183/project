@@ -16,8 +16,11 @@ public class WebsiteChannel {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
-    @Column(name = "website_id", nullable = false)
-    private Long websiteId;
+    @Column(name = "code", length = 50, unique = true, nullable = false)
+    private String code;
+    
+    @Column(name = "website_code", nullable = false, length = 50)
+    private String websiteCode;
     
     @Column(nullable = false, length = 255)
     private String url;

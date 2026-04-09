@@ -3,6 +3,7 @@ package com.datacollection.entity;
 import jakarta.persistence.*;
 import lombok.Data;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 人物实体
@@ -15,6 +16,9 @@ public class Person {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "code", length = 100)
+    private String code;
     
     @Column(name = "name_cn", length = 100)
     private String nameCn;
@@ -54,6 +58,21 @@ public class Person {
     
     @Column(columnDefinition = "TEXT")
     private String remark;
+
+
+    @Column(name = "website_code")
+    private String websiteCode;
+
+    @Column(name = "account_code")
+    private String accountCode;
+
+
+    @Transient
+    private List<Website> websites;
+
+
+    @Transient
+    private List<SocialAccount> socialAccounts;
     
     @PrePersist
     protected void onCreate() {

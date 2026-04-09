@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +25,7 @@ public class SocialAccountServiceImpl implements SocialAccountService {
         if (socialAccountRepository.findByUrl(account.getUrl()).isPresent()) {
             throw new RuntimeException("账号URL已存在");
         }
+        account.setCode(UUID.randomUUID().toString());
         account.setVersion(1);
         account.setStatus(1);
         return socialAccountRepository.save(account);
@@ -34,6 +36,7 @@ public class SocialAccountServiceImpl implements SocialAccountService {
     public void batchImport(List<SocialAccount> accounts) {
         for (SocialAccount account : accounts) {
             if (socialAccountRepository.findByUrl(account.getUrl()).isEmpty()) {
+                account.setCode(UUID.randomUUID().toString());
                 account.setVersion(1);
                 account.setStatus(1);
                 socialAccountRepository.save(account);

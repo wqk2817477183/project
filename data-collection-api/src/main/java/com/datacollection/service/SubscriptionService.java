@@ -74,9 +74,35 @@ public class SubscriptionService {
      */
     public Page<WebsiteSubscriptionResponse> listWebsiteAccounts(String websiteName, String status, 
                                                                   String accountName, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createTime"));
-        Page<WebsiteSubscriptionAccount> accounts = websiteAccountRepository.search(websiteName, status, accountName, pageable);
-        return accounts.map(this::convertToWebsiteResponse);
+        Pageable pageable = PageRequest.of(page-1, size);
+        
+        // 如果所有筛选条件都为空，直接用findAll
+        if ((websiteName == null || websiteName.trim().isEmpty()) && 
+            (status == null || status.trim().isEmpty()) && 
+            (accountName == null || accountName.trim().isEmpty())) {
+            Page<WebsiteSubscriptionAccount> accounts = websiteAccountRepository.findAll(pageable);
+            return accounts.map(this::convertToWebsiteResponse);
+        }
+        
+        // 有筛选条件时，先查全部再过滤（数据量不大时可用此方式）
+        List<WebsiteSubscriptionAccount> all = websiteAccountRepository.findAll();
+        
+        List<WebsiteSubscriptionAccount> filtered = all.stream()
+            .filter(w -> websiteName == null || websiteName.trim().isEmpty() || 
+                        (w.getWebsiteName() != null && w.getWebsiteName().contains(websiteName)))
+            .filter(w -> status == null || status.trim().isEmpty() || status.equals(w.getStatus()))
+            .filter(w -> accountName == null || accountName.trim().isEmpty() || 
+                        (w.getAccountName() != null && w.getAccountName().contains(accountName)))
+            .collect(Collectors.toList());
+        
+        // 手动分页
+        int start = (int) pageable.getOffset();
+        int end = Math.min((start + pageable.getPageSize()), filtered.size());
+        List<WebsiteSubscriptionResponse> content = filtered.subList(start, end).stream()
+            .map(this::convertToWebsiteResponse)
+            .collect(Collectors.toList());
+        
+        return new org.springframework.data.domain.PageImpl<>(content, pageable, filtered.size());
     }
     
     // ============= 社交平台订阅账号管理 =============
@@ -178,7 +204,6 @@ public class SubscriptionService {
     // ============= 私有方法 =============
     
     private void copyWebsiteProperties(WebsiteSubscriptionRequest request, WebsiteSubscriptionAccount account) {
-        account.setWebsiteId(request.getWebsiteId());
         account.setWebsiteName(request.getWebsiteName());
         account.setWebsiteUrl(request.getWebsiteUrl());
         account.setAccountName(request.getAccountName());
@@ -203,7 +228,6 @@ public class SubscriptionService {
     private WebsiteSubscriptionResponse convertToWebsiteResponse(WebsiteSubscriptionAccount account) {
         WebsiteSubscriptionResponse response = new WebsiteSubscriptionResponse();
         response.setId(account.getId());
-        response.setWebsiteId(account.getWebsiteId());
         response.setWebsiteName(account.getWebsiteName());
         response.setWebsiteUrl(account.getWebsiteUrl());
         response.setAccountName(account.getAccountName());

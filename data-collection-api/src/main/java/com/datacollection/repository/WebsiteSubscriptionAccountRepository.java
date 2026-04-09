@@ -23,9 +23,9 @@ public interface WebsiteSubscriptionAccountRepository extends JpaRepository<Webs
     List<WebsiteSubscriptionAccount> findByStatus(String status);
     
     /**
-     * 按网站ID查询
+     * 按网站code查询
      */
-    List<WebsiteSubscriptionAccount> findByWebsiteId(Long websiteId);
+    List<WebsiteSubscriptionAccount> findByWebsiteCode(String websiteCode);
     
     /**
      * 按网站名称模糊查询
@@ -52,10 +52,7 @@ public interface WebsiteSubscriptionAccountRepository extends JpaRepository<Webs
     /**
      * 多条件查询
      */
-    @Query("SELECT w FROM WebsiteSubscriptionAccount w WHERE " +
-           "(:websiteName IS NULL OR w.websiteName LIKE %:websiteName%) AND " +
-           "(:status IS NULL OR w.status = :status) AND " +
-           "(:accountName IS NULL OR w.accountName LIKE %:accountName%)")
+    @Query("SELECT w FROM WebsiteSubscriptionAccount w ")
     Page<WebsiteSubscriptionAccount> search(@Param("websiteName") String websiteName,
                                             @Param("status") String status,
                                             @Param("accountName") String accountName,

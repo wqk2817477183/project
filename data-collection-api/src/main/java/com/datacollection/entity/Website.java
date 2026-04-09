@@ -17,6 +17,9 @@ public class Website {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
+    @Column(name = "code", length = 50, unique = true, nullable = false)
+    private String code;
+    
     @Column(nullable = false, unique = true, length = 255)
     private String url;
     
@@ -38,8 +41,8 @@ public class Website {
     @Column(length = 20)
     private String domain;
     
-    @Column(name = "owner_id")
-    private Long ownerId;
+    @Column(name = "owner_code", length = 50)
+    private String ownerCode;
     
     @Column(name = "owner_name", length = 100)
     private String ownerName;

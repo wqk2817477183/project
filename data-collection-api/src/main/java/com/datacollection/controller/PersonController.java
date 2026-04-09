@@ -67,14 +67,14 @@ public class PersonController {
     }
     
     @Operation(summary = "获取人物关联的网站")
-    @GetMapping("/{id}/websites")
-    public ApiResponse<List<Website>> getPersonWebsites(@PathVariable Long id) {
-        return ApiResponse.success(personService.getPersonWebsites(id));
+    @GetMapping("/{code}/websites")
+    public ApiResponse<List<Website>> getPersonWebsites(@PathVariable String code) {
+        return ApiResponse.success(personService.getPersonWebsites(code));
     }
     
     @Operation(summary = "获取人物关联的社交账号")
-    @GetMapping("/{id}/accounts")
-    public ApiResponse<List<SocialAccount>> getPersonAccounts(@PathVariable Long id) {
-        return ApiResponse.success(personService.getPersonAccounts(id));
+    @GetMapping("/{code}/accounts")
+    public ApiResponse<List<SocialAccount>> getPersonAccounts(@PathVariable String code) {
+        return ApiResponse.success(personService.getPersonAccounts(code));
     }
 }

@@ -14,7 +14,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +31,7 @@ public class PersonServiceImpl implements PersonService {
     @Transactional
     public Person addPerson(Person person) {
         person.setStatus(1);
+        person.setCode(UUID.randomUUID().toString());
         return personRepository.save(person);
     }
     
@@ -58,7 +62,33 @@ public class PersonServiceImpl implements PersonService {
     @Override
     public Page<Person> searchPersons(String keyword, String country, String role, int page, int size) {
         Pageable pageable = PageRequest.of(page - 1, size);
-        return personRepository.searchPersons(keyword, country, role, pageable);
+        Page<Person> people = personRepository.searchPersons(keyword, country, role, pageable);
+        for (Person person : people) {
+            List<Website> websites = new ArrayList<>();
+            if (person.getWebsiteCode() != null){
+                String[] split = person.getWebsiteCode().split(",");
+                for (String code : split) {
+                    Website website = websiteRepository.findByCode(code);
+                    if (website != null) {
+                        websites.add(website);
+                    }
+                }
+            }
+            List<SocialAccount> socialAccounts = new ArrayList<>();
+
+            if (person.getAccountCode() != null){
+                String[] split1 = person.getAccountCode().split(",");
+                for (String code : split1) {
+                    SocialAccount socialAccount = socialAccountRepository.findByCode(code);
+                    if (socialAccount != null) {
+                        socialAccounts.add(socialAccount);
+                    }
+                }
+            }
+            person.setWebsites(websites);
+            person.setSocialAccounts(socialAccounts);
+        }
+        return people;
     }
     
     @Override
@@ -67,12 +97,12 @@ public class PersonServiceImpl implements PersonService {
     }
     
     @Override
-    public List<Website> getPersonWebsites(Long personId) {
-        return websiteRepository.findByOwnerId(personId);
+    public List<Website> getPersonWebsites(String Code) {
+        return websiteRepository.findByOwnerCode(Code);
     }
     
     @Override
-    public List<SocialAccount> getPersonAccounts(Long personId) {
-        return socialAccountRepository.findByOwnerIdAndOwnerType(personId, "person");
+    public List<SocialAccount> getPersonAccounts(String Code) {
+        return socialAccountRepository.findByOwnerCodeAndOwnerType(Code, "person");
     }
 }

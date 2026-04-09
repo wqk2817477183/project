@@ -10,6 +10,7 @@ import com.datacollection.slave.kafka.DataMessageProducer;
 import com.datacollection.slave.node.NodeCommunicator;
 import com.datacollection.slave.node.NodeSelector;
 import com.datacollection.slave.repository.TaskExecutionRepository;
+import com.datacollection.slave.service.ExecutionLogService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +19,7 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -34,15 +36,23 @@ public class TaskMessageConsumer {
     private final NodeCommunicator nodeCommunicator;
     private final DataMessageProducer dataMessageProducer;
     private final TaskExecutionRepository executionRepository;
+    private final ExecutionLogService executionLogService;
     private final ObjectMapper objectMapper = new ObjectMapper();
     
     private static final String TASK_QUEUE_TOPIC = "task-queue";
     
+    // 日志类型常量
+    private static final String LOG_TASK_START = "TASK_START";
+    private static final String LOG_NODE_SELECT = "NODE_SELECT";
+    private static final String LOG_REQUEST_BUILD = "REQUEST_BUILD";
+    private static final String LOG_COLLECT_START = "COLLECT_START";
+    private static final String LOG_COLLECT_END = "COLLECT_END";
+    private static final String LOG_DATA_SEND = "DATA_SEND";
+    private static final String LOG_TASK_END = "TASK_END";
+    private static final String LOG_ERROR = "ERROR";
+    
     /**
      * 消费任务消息
-     * 
-     * @param record Kafka消息记录
-     * @param acknowledgment 手动确认
      */
     @KafkaListener(
         topics = TASK_QUEUE_TOPIC,
@@ -103,23 +113,32 @@ public class TaskMessageConsumer {
         String executionId = message.getExecutionId();
         String taskId = message.getTaskId();
         
-        log.info("[Slave] 开始处理任务: executionId={}, taskId={}, type={}", 
-                executionId, taskId, message.getTaskType());
+        // 记录任务开始日志
+        executionLogService.info(executionId, taskId, LOG_TASK_START, 
+                "开始处理任务", buildTaskStartDetail(message));
         
         // 创建执行记录
         TaskExecution execution = createExecution(message);
         
         try {
             // 选择节点
+            executionLogService.info(executionId, taskId, LOG_NODE_SELECT, "开始选择执行节点");
+            
             Optional<CollectNode> nodeOpt = nodeSelector.selectNode(message.getTaskType());
             if (nodeOpt.isEmpty()) {
                 log.error("[Slave] 没有可用节点执行任务: taskId={}", taskId);
-                updateExecutionFailed(execution, "没有可用节点");
+                executionLogService.error(executionId, taskId, LOG_ERROR, "没有可用节点");
+                updateExecutionFailed(execution, "没有可用节点", null);
                 return;
             }
             
             CollectNode node = nodeOpt.get();
+            executionLogService.info(executionId, taskId, LOG_NODE_SELECT, 
+                    "选择节点成功", buildNodeDetail(node), node.getNodeId());
+            
+            // 更新执行记录
             execution.setNodeId(node.getNodeId());
+            execution.setNodeIp(node.getIp());
             execution.setStatus("RUNNING");
             execution.setStartTime(LocalDateTime.now());
             executionRepository.save(execution);
@@ -129,30 +148,69 @@ public class TaskMessageConsumer {
             
             // 构建采集请求
             CollectTaskRequest request = buildCollectRequest(message);
+            executionLogService.info(executionId, taskId, LOG_REQUEST_BUILD, 
+                    "构建采集请求完成", buildRequestDetail(request));
+            
+            // 保存请求参数
+            try {
+                execution.setRequestParams(objectMapper.writeValueAsString(request));
+            } catch (Exception ignored) {}
             
             // 发送到采集引擎
+            executionLogService.info(executionId, taskId, LOG_COLLECT_START, 
+                    "发送采集任务到节点", Map.of(
+                            "nodeId", node.getNodeId(),
+                            "nodeIp", node.getIp(),
+                            "urls", request.getUrls() != null ? request.getUrls().size() : 0
+                    ), node.getNodeId());
+            
             CollectTaskResponse response = nodeCommunicator.sendCollectTask(node, request);
+            
+            // 记录采集结束日志
+            executionLogService.info(executionId, taskId, LOG_COLLECT_END, 
+                    "采集任务执行完成", buildResponseDetail(response));
             
             // 处理响应
             if ("SUCCESS".equals(response.getStatus()) || "COMPLETED".equals(response.getStatus())) {
                 // 发送采集数据到Kafka
                 if (response.getDataList() != null && !response.getDataList().isEmpty()) {
-                    sendCollectedData(message, node, response.getDataList());
+                    int sentCount = sendCollectedData(message, node, response.getDataList());
+                    executionLogService.info(executionId, taskId, LOG_DATA_SEND, 
+                            "数据发送到Kafka完成", Map.of("sentCount", sentCount));
                 }
                 
                 execution.setStatus("COMPLETED");
                 execution.setDataCount(response.getDataCount());
+                execution.setSuccessCount(response.getDataCount());
                 execution.setMessage("采集完成");
+                executionLogService.info(executionId, taskId, LOG_TASK_END, 
+                        "任务执行成功", Map.of(
+                                "status", "COMPLETED",
+                                "dataCount", response.getDataCount()
+                        ));
                 log.info("[Slave] 任务执行成功: executionId={}, dataCount={}", 
                         executionId, response.getDataCount());
             } else {
                 execution.setStatus("FAILED");
                 execution.setMessage(response.getErrorMessage());
+                executionLogService.error(executionId, taskId, LOG_ERROR, 
+                        "采集任务失败: " + response.getErrorMessage());
                 log.error("[Slave] 任务执行失败: executionId={}, error={}", 
                         executionId, response.getErrorMessage());
             }
             
+            // 计算耗时
             execution.setEndTime(LocalDateTime.now());
+            if (execution.getStartTime() != null) {
+                execution.setDurationSeconds(
+                        Duration.between(execution.getStartTime(), execution.getEndTime()).getSeconds());
+            }
+            
+            // 保存响应结果
+            try {
+                execution.setResponseResult(objectMapper.writeValueAsString(response));
+            } catch (Exception ignored) {}
+            
             executionRepository.save(execution);
             
             // 更新节点任务数
@@ -161,8 +219,62 @@ public class TaskMessageConsumer {
         } catch (Exception e) {
             log.error("[Slave] 处理任务异常: executionId={}, error={}", 
                     executionId, e.getMessage(), e);
-            updateExecutionFailed(execution, e.getMessage());
+            executionLogService.error(executionId, taskId, LOG_ERROR, 
+                    "处理任务异常: " + e.getMessage(), Map.of("exception", e.getClass().getName()));
+            updateExecutionFailed(execution, e.getMessage(), e);
         }
+    }
+    
+    /**
+     * 构建任务开始详情
+     */
+    private Object buildTaskStartDetail(TaskExecutionMessage message) {
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("taskId", message.getTaskId());
+        detail.put("taskName", message.getTaskName());
+        detail.put("taskType", message.getTaskType());
+        detail.put("sourceUrls", message.getSourceUrls());
+        detail.put("kafkaPartition", message.getKafkaPartition());
+        detail.put("kafkaOffset", message.getKafkaOffset());
+        return detail;
+    }
+    
+    /**
+     * 构建节点详情
+     */
+    private Object buildNodeDetail(CollectNode node) {
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("nodeId", node.getNodeId());
+        detail.put("ip", node.getIp());
+        detail.put("region", node.getRegion());
+        detail.put("type", node.getType());
+        detail.put("supportedTypes", node.getSupportedTypes());
+        return detail;
+    }
+    
+    /**
+     * 构建请求详情
+     */
+    private Object buildRequestDetail(CollectTaskRequest request) {
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("executionId", request.getExecutionId());
+        detail.put("taskId", request.getTaskId());
+        detail.put("taskType", request.getTaskType());
+        detail.put("urls", request.getUrls());
+        detail.put("config", request.getConfig());
+        return detail;
+    }
+    
+    /**
+     * 构建响应详情
+     */
+    private Object buildResponseDetail(CollectTaskResponse response) {
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("executionId", response.getExecutionId());
+        detail.put("status", response.getStatus());
+        detail.put("dataCount", response.getDataCount());
+        detail.put("errorMessage", response.getErrorMessage());
+        return detail;
     }
     
     /**
@@ -172,19 +284,53 @@ public class TaskMessageConsumer {
         TaskExecution execution = new TaskExecution();
         execution.setExecutionId(message.getExecutionId());
         execution.setTaskId(message.getTaskId());
+        execution.setTaskName(message.getTaskName());
+        execution.setTaskType(message.getTaskType());
         execution.setStatus("PENDING");
         execution.setRetryCount(message.getRetryCount() != null ? message.getRetryCount() : 0);
+        execution.setKafkaPartition(message.getKafkaPartition());
+        execution.setKafkaOffset(message.getKafkaOffset());
+        execution.setScheduleTime(message.getScheduleTime());
+        
+        // 保存采集URLs
+        if (message.getSourceUrls() != null && !message.getSourceUrls().isEmpty()) {
+            try {
+                execution.setCollectUrls(objectMapper.writeValueAsString(message.getSourceUrls()));
+            } catch (Exception ignored) {}
+        }
+        
+        // 保存采集配置
+        if (message.getCollectConfig() != null) {
+            try {
+                execution.setCollectConfig(objectMapper.writeValueAsString(message.getCollectConfig()));
+            } catch (Exception ignored) {}
+        }
+        
         return executionRepository.save(execution);
     }
     
     /**
      * 更新执行失败状态
      */
-    private void updateExecutionFailed(TaskExecution execution, String errorMessage) {
+    private void updateExecutionFailed(TaskExecution execution, String errorMessage, Exception e) {
         execution.setStatus("FAILED");
         execution.setMessage(errorMessage);
         execution.setEndTime(LocalDateTime.now());
+        if (execution.getStartTime() != null) {
+            execution.setDurationSeconds(
+                    Duration.between(execution.getStartTime(), execution.getEndTime()).getSeconds());
+        }
+        if (e != null) {
+            execution.setErrorStack(getStackTrace(e));
+        }
         executionRepository.save(execution);
+    }
+    
+    private String getStackTrace(Exception e) {
+        java.io.StringWriter sw = new java.io.StringWriter();
+        java.io.PrintWriter pw = new java.io.PrintWriter(sw);
+        e.printStackTrace(pw);
+        return sw.toString();
     }
     
     /**
@@ -203,6 +349,7 @@ public class TaskMessageConsumer {
             config.setCollectVideos(message.getCollectConfig().getCollectVideos());
             config.setCollectComments(message.getCollectConfig().getCollectComments());
             config.setMaxCount(message.getCollectConfig().getMaxCount());
+            config.setCollectLevel(message.getCollectConfig().getCollectLevel());
         }
         config.setTimeout(message.getTimeout() != null ? message.getTimeout() : 300);
         request.setConfig(config);
@@ -214,9 +361,10 @@ public class TaskMessageConsumer {
      * 发送采集数据到Kafka
      */
     @SuppressWarnings("unchecked")
-    private void sendCollectedData(TaskExecutionMessage taskMessage, CollectNode node, 
+    private int sendCollectedData(TaskExecutionMessage taskMessage, CollectNode node, 
                                   List<Map<String, Object>> dataList) {
         
+        int sentCount = 0;
         for (Map<String, Object> data : dataList) {
             try {
                 CollectDataMessage dataMessage = new CollectDataMessage();
@@ -258,11 +406,13 @@ public class TaskMessageConsumer {
                 
                 // 发送到Kafka
                 dataMessageProducer.sendDataMessage(dataMessage);
+                sentCount++;
                 
             } catch (Exception e) {
                 log.error("[Slave] 处理采集数据异常: {}", e.getMessage());
             }
         }
+        return sentCount;
     }
     
     private Long getLong(Map<String, Object> map, String key) {
@@ -272,17 +422,5 @@ public class TaskMessageConsumer {
             return ((Number) value).longValue();
         }
         return 0L;
-    }
-    
-    // 用于存储Kafka信息的临时字段
-    private Integer kafkaPartition;
-    private Long kafkaOffset;
-    
-    public void setKafkaPartition(Integer kafkaPartition) {
-        this.kafkaPartition = kafkaPartition;
-    }
-    
-    public void setKafkaOffset(Long kafkaOffset) {
-        this.kafkaOffset = kafkaOffset;
     }
 }

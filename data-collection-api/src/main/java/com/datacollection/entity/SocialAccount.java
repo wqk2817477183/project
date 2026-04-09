@@ -16,6 +16,9 @@ public class SocialAccount {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
+    @Column(name = "code", length = 50, unique = true, nullable = false)
+    private String code;
+    
     @Column(nullable = false, length = 30)
     private String platform;
     
@@ -31,8 +34,8 @@ public class SocialAccount {
     @Column(name = "display_name", length = 100)
     private String displayName;
     
-    @Column(name = "owner_id")
-    private Long ownerId;
+    @Column(name = "owner_code", length = 50)
+    private String ownerCode;
     
     @Column(name = "owner_name", length = 100)
     private String ownerName;

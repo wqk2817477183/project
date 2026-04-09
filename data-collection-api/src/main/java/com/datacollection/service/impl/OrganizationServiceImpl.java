@@ -14,7 +14,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +29,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     @Override
     @Transactional
     public Organization addOrganization(Organization organization) {
+        organization.setCode(UUID.randomUUID().toString());
         organization.setStatus(1);
         return organizationRepository.save(organization);
     }
@@ -36,6 +39,10 @@ public class OrganizationServiceImpl implements OrganizationService {
     public Organization updateOrganization(Long id, Organization organization) {
         Organization existing = organizationRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("组织不存在"));
+        if (!existing.getCode().equals(organization.getCode()) 
+                && organizationRepository.existsByCode(organization.getCode())) {
+            throw new RuntimeException("组织编码已存在: " + organization.getCode());
+        }
         organization.setId(id);
         return organizationRepository.save(organization);
     }
@@ -58,7 +65,33 @@ public class OrganizationServiceImpl implements OrganizationService {
     @Override
     public Page<Organization> searchOrganizations(String keyword, String country, String type, int page, int size) {
         Pageable pageable = PageRequest.of(page - 1, size);
-        return organizationRepository.searchOrganizations(keyword, country, type, pageable);
+        Page<Organization> organizations = organizationRepository.searchOrganizations(keyword, country, type, pageable);
+        organizations.getContent().forEach(organization -> {
+            List<Website> websites = new ArrayList<>();
+            if (organization.getWebsiteCode() != null){
+                String[] split = organization.getWebsiteCode().split(",");
+                for (String code : split) {
+                    Website website = websiteRepository.findByCode(code);
+                    if (website != null) {
+                        websites.add(website);
+                    }
+                }
+            }
+            List<SocialAccount> socialAccounts = new ArrayList<>();
+
+            if (organization.getAccountCode() != null){
+                String[] split1 = organization.getAccountCode().split(",");
+                for (String code : split1) {
+                    SocialAccount socialAccount = socialAccountRepository.findByCode(code);
+                    if (socialAccount != null) {
+                        socialAccounts.add(socialAccount);
+                    }
+                }
+            }
+            organization.setWebsites(websites);
+            organization.setSocialAccounts(socialAccounts);
+        });
+        return organizations;
     }
     
     @Override
@@ -68,11 +101,15 @@ public class OrganizationServiceImpl implements OrganizationService {
     
     @Override
     public List<Website> getOrganizationWebsites(Long organizationId) {
-        return websiteRepository.findByOwnerId(organizationId);
+        Organization organization = organizationRepository.findById(organizationId)
+                .orElseThrow(() -> new RuntimeException("组织不存在"));
+        return websiteRepository.findByOwnerCode(organization.getCode());
     }
     
     @Override
     public List<SocialAccount> getOrganizationAccounts(Long organizationId) {
-        return socialAccountRepository.findByOwnerIdAndOwnerType(organizationId, "organization");
+        Organization organization = organizationRepository.findById(organizationId)
+                .orElseThrow(() -> new RuntimeException("组织不存在"));
+        return socialAccountRepository.findByOwnerCodeAndOwnerType(organization.getCode(), "organization");
     }
 }

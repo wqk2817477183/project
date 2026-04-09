@@ -54,6 +54,7 @@ CREATE TABLE sys_captcha (
 DROP TABLE IF EXISTS source_person;
 CREATE TABLE source_person (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '人物ID',
+    code VARCHAR(36) NOT NULL UNIQUE COMMENT '唯一编码(UUID)',
     name_cn VARCHAR(100) COMMENT '中文名',
     name_en VARCHAR(100) COMMENT '英文名',
     name_origin VARCHAR(100) COMMENT '原名',
@@ -67,6 +68,7 @@ CREATE TABLE source_person (
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     remark TEXT COMMENT '备注',
+    INDEX idx_code (code),
     INDEX idx_country (country),
     INDEX idx_role (role)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='人物表';
@@ -75,6 +77,7 @@ CREATE TABLE source_person (
 DROP TABLE IF EXISTS source_organization;
 CREATE TABLE source_organization (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '组织ID',
+    code VARCHAR(36) NOT NULL UNIQUE COMMENT '唯一编码(UUID)',
     name_cn VARCHAR(100) COMMENT '中文名',
     name_en VARCHAR(100) COMMENT '英文名',
     name_origin VARCHAR(100) COMMENT '原名',
@@ -90,6 +93,7 @@ CREATE TABLE source_organization (
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     remark TEXT COMMENT '备注',
+    INDEX idx_code (code),
     INDEX idx_country (country),
     INDEX idx_type (type)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='组织表';
@@ -98,6 +102,7 @@ CREATE TABLE source_organization (
 DROP TABLE IF EXISTS source_website;
 CREATE TABLE source_website (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '网站ID',
+    code VARCHAR(36) NOT NULL UNIQUE COMMENT '唯一编码(UUID)',
     url VARCHAR(255) NOT NULL UNIQUE COMMENT '网址URL',
     name_cn VARCHAR(100) COMMENT '中文名',
     name_en VARCHAR(100) COMMENT '英文名',
@@ -105,7 +110,7 @@ CREATE TABLE source_website (
     language VARCHAR(20) COMMENT '语种',
     type VARCHAR(20) COMMENT '类型(图文/视频/音频/综合)',
     domain VARCHAR(20) COMMENT '领域(政治/财经/社会/文化/综合)',
-    owner_id BIGINT COMMENT '所属人物/组织ID',
+    owner_code VARCHAR(36) COMMENT '所属人物/组织编码',
     owner_name VARCHAR(100) COMMENT '所属名称',
     owner_type VARCHAR(20) COMMENT '所属类型(person/organization)',
     source_type VARCHAR(20) DEFAULT 'media' COMMENT '信源类型(media/government/thinktank/enterprise)',
@@ -114,17 +119,20 @@ CREATE TABLE source_website (
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     remark TEXT COMMENT '备注',
+    INDEX idx_code (code),
     INDEX idx_url (url),
     INDEX idx_language (language),
     INDEX idx_domain (domain),
-    INDEX idx_source_type (source_type)
+    INDEX idx_source_type (source_type),
+    INDEX idx_owner_code (owner_code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='网站信源表';
 
 -- 网站栏目表
 DROP TABLE IF EXISTS source_website_channel;
 CREATE TABLE source_website_channel (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '栏目ID',
-    website_id BIGINT NOT NULL COMMENT '网站ID',
+    code VARCHAR(36) NOT NULL UNIQUE COMMENT '唯一编码(UUID)',
+    website_code VARCHAR(36) NOT NULL COMMENT '网站编码',
     url VARCHAR(255) NOT NULL COMMENT '栏目URL',
     name_cn VARCHAR(100) COMMENT '中文名',
     name_en VARCHAR(100) COMMENT '英文名',
@@ -133,20 +141,21 @@ CREATE TABLE source_website_channel (
     status TINYINT DEFAULT 1 COMMENT '状态(1:正常 0:删除)',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-    INDEX idx_website_id (website_id),
-    FOREIGN KEY (website_id) REFERENCES source_website(id) ON DELETE CASCADE
+    INDEX idx_code (code),
+    INDEX idx_website_code (website_code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='网站栏目表';
 
 -- 社交账号表
 DROP TABLE IF EXISTS source_social_account;
 CREATE TABLE source_social_account (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '账号ID',
+    code VARCHAR(36) NOT NULL UNIQUE COMMENT '唯一编码(UUID)',
     platform VARCHAR(30) NOT NULL COMMENT '平台(X/Facebook/Instagram/YouTube/TikTok/LinkedIn)',
     url VARCHAR(255) NOT NULL UNIQUE COMMENT '账号URL',
     account_id VARCHAR(100) COMMENT '账号ID',
     name VARCHAR(100) COMMENT '账号名称',
     display_name VARCHAR(100) COMMENT '显示名称',
-    owner_id BIGINT COMMENT '所属人物/组织ID',
+    owner_code VARCHAR(36) COMMENT '所属人物/组织编码',
     owner_name VARCHAR(100) COMMENT '所属名称',
     owner_type VARCHAR(20) COMMENT '所属类型(person/organization)',
     domain VARCHAR(20) COMMENT '领域',
@@ -155,8 +164,9 @@ CREATE TABLE source_social_account (
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     remark TEXT COMMENT '备注',
+    INDEX idx_code (code),
     INDEX idx_platform (platform),
-    INDEX idx_owner (owner_id, owner_type)
+    INDEX idx_owner_code (owner_code, owner_type)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='社交账号表';
 
 -- =====================================================
@@ -342,7 +352,7 @@ CREATE TABLE monitor_alert_rule (
 DROP TABLE IF EXISTS subscription_website_account;
 CREATE TABLE subscription_website_account (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '账号ID',
-    website_id BIGINT COMMENT '关联网站ID(来自信源管理)',
+    website_code VARCHAR(36) COMMENT '关联网站编码(来自信源管理)',
     website_name VARCHAR(100) COMMENT '网站名称',
     website_url VARCHAR(255) COMMENT '网站URL',
     account_name VARCHAR(100) NOT NULL COMMENT '账号名称/登录账号',
@@ -354,7 +364,7 @@ CREATE TABLE subscription_website_account (
     version INT DEFAULT 1 COMMENT '版本号',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-    INDEX idx_website_id (website_id),
+    INDEX idx_website_code (website_code),
     INDEX idx_status (status),
     INDEX idx_expire_date (expire_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='网站订阅账号表';
@@ -431,12 +441,117 @@ CREATE TABLE notification_config (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='通知配置表';
 
 -- =====================================================
--- 10. 初始化数据
+-- 10. 字典数据模块
+-- =====================================================
+
+-- 国家字典表
+DROP TABLE IF EXISTS country;
+CREATE TABLE country (
+    id VARCHAR(50) NOT NULL PRIMARY KEY COMMENT '国家ID',
+    abbreviation VARCHAR(255) COMMENT '简称',
+    abbreviationEnglish VARCHAR(255) COMMENT '英文简称',
+    fullName VARCHAR(255) COMMENT '全称',
+    fullNameEnglish VARCHAR(255) COMMENT '英文全称',
+    acronym VARCHAR(255) COMMENT '缩写/代号'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='国家字典表';
+
+-- 语言字典表
+DROP TABLE IF EXISTS dict_language;
+CREATE TABLE dict_language (
+    code VARCHAR(20) PRIMARY KEY COMMENT '语言编码',
+    name VARCHAR(50) COMMENT '语言名称',
+    name_cn VARCHAR(50) COMMENT '中文名称',
+    name_en VARCHAR(50) COMMENT '英文名称',
+    name_native VARCHAR(50) COMMENT '本地名称',
+    sort_order INT DEFAULT 0 COMMENT '排序号',
+    status TINYINT DEFAULT 1 COMMENT '状态(1:正常 0:禁用)',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    remark TEXT COMMENT '备注',
+    INDEX idx_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='语言字典表';
+
+-- 领域字典表
+DROP TABLE IF EXISTS dict_field;
+CREATE TABLE dict_field (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT 'ID',
+    code VARCHAR(50) NOT NULL UNIQUE COMMENT '领域编码',
+    name_cn VARCHAR(100) COMMENT '中文名称',
+    name_en VARCHAR(100) COMMENT '英文名称',
+    sort_order INT DEFAULT 0 COMMENT '排序号',
+    status TINYINT DEFAULT 1 COMMENT '状态(1:正常 0:禁用)',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    remark TEXT COMMENT '备注',
+    INDEX idx_code (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='领域字典表';
+
+
+
+-- auto-generated definition
+create table collect_node_group
+(
+    id          bigint auto_increment comment '节点组ID'
+        primary key,
+    group_code  varchar(30)                        not null,
+    group_name  varchar(30)                        not null comment '组名称',
+    group_desc  varchar(100)                       null comment '组描述',
+    create_time datetime default CURRENT_TIMESTAMP null comment '创建时间',
+    update_time datetime default CURRENT_TIMESTAMP null on update CURRENT_TIMESTAMP comment '更新时间',
+    constraint node_id
+        unique (id)
+)
+    comment '采集节点组表' charset = utf8mb4;
+
+
+
+-- =====================================================
+-- 11. 初始化数据
 -- =====================================================
 
 -- 初始化管理员用户
 INSERT INTO sys_user (username, password, real_name, email, role, status) VALUES
 ('admin', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '系统管理员', 'admin@datacollection.com', 'admin', 1);
+
+-- 初始化国家字典数据
+INSERT INTO country (id, abbreviation, abbreviationEnglish, fullName, fullNameEnglish, acronym) VALUES
+('CN', '中国', 'China', '中华人民共和国', 'People''s Republic of China', 'PRC'),
+('US', '美国', 'United States', '美利坚合众国', 'United States of America', 'USA'),
+('GB', '英国', 'United Kingdom', '大不列颠及北爱尔兰联合王国', 'United Kingdom of Great Britain and Northern Ireland', 'UK'),
+('JP', '日本', 'Japan', '日本国', 'Japan', 'JPN'),
+('KR', '韩国', 'South Korea', '大韩民国', 'Republic of Korea', 'ROK'),
+('DE', '德国', 'Germany', '德意志联邦共和国', 'Federal Republic of Germany', 'FRG'),
+('FR', '法国', 'France', '法兰西共和国', 'French Republic', 'FR'),
+('RU', '俄罗斯', 'Russia', '俄罗斯联邦', 'Russian Federation', 'RF'),
+('IN', '印度', 'India', '印度共和国', 'Republic of India', 'IND'),
+('AU', '澳大利亚', 'Australia', '澳大利亚联邦', 'Commonwealth of Australia', 'AUS');
+
+-- 初始化语言字典数据
+INSERT INTO dict_language (code, name, name_cn, name_en, name_native, sort_order) VALUES
+('zh', 'Chinese', '中文', 'Chinese', '中文', 1),
+('en', 'English', '英语', 'English', 'English', 2),
+('ja', 'Japanese', '日语', 'Japanese', '日本語', 3),
+('ko', 'Korean', '韩语', 'Korean', '한국어', 4),
+('de', 'German', '德语', 'German', 'Deutsch', 5),
+('fr', 'French', '法语', 'French', 'Français', 6),
+('ru', 'Russian', '俄语', 'Russian', 'Русский', 7),
+('es', 'Spanish', '西班牙语', 'Spanish', 'Español', 8),
+('ar', 'Arabic', '阿拉伯语', 'Arabic', 'العربية', 9),
+('pt', 'Portuguese', '葡萄牙语', 'Portuguese', 'Português', 10);
+
+-- 初始化领域字典数据
+INSERT INTO dict_field (code, name_cn, name_en, sort_order) VALUES
+('politics', '政治', 'Politics', 1),
+('economy', '财经', 'Economy', 2),
+('society', '社会', 'Society', 3),
+('culture', '文化', 'Culture', 4),
+('technology', '科技', 'Technology', 5),
+('military', '军事', 'Military', 6),
+('sports', '体育', 'Sports', 7),
+('entertainment', '娱乐', 'Entertainment', 8),
+('education', '教育', 'Education', 9),
+('health', '健康', 'Health', 10),
+('general', '综合', 'General', 99);
 
 -- 初始化节点
 INSERT INTO collect_node (node_id, ip, region, isp, type, status, cpu, memory, disk, task_count) VALUES
@@ -453,11 +568,11 @@ INSERT INTO monitor_alert_rule (name, rule_type, threshold, level, notify_channe
 ('波动预警', 'fluctuation', '±50%', 'NORMAL', '["system"]', 1);
 
 -- 初始化网站订阅账号示例数据
-INSERT INTO subscription_website_account (website_id, website_name, website_url, account_name, password, expire_date, charge_info, status, remark) VALUES
-(1, '路透社', 'reuters.com', 'user_reuters@email.com', 'Rtr$2024#Pass', '2025-12-31', '年费 $299', '有效', '新闻采集专用账号'),
-(2, '纽约时报', 'nytimes.com', 'nyt_sub_user', 'NYT@secure789', '2024-06-30', '月费 $17', '已过期', '政治板块采集'),
-(3, '金融时报', 'ft.com', 'ft_datacollect', 'FT_pass#2024', '2025-03-01', '年费 $339', '有效', '财经数据专用'),
-(4, '经济学人', 'economist.com', 'eco_reader_01', 'Eco!Reader2024', '2025-09-15', '年费 $189', '有效', '经济分析订阅');
+INSERT INTO subscription_website_account (website_code, website_name, website_url, account_name, password, expire_date, charge_info, status, remark) VALUES
+(UUID(), '路透社', 'reuters.com', 'user_reuters@email.com', 'Rtr$2024#Pass', '2025-12-31', '年费 $299', '有效', '新闻采集专用账号'),
+(UUID(), '纽约时报', 'nytimes.com', 'nyt_sub_user', 'NYT@secure789', '2024-06-30', '月费 $17', '已过期', '政治板块采集'),
+(UUID(), '金融时报', 'ft.com', 'ft_datacollect', 'FT_pass#2024', '2025-03-01', '年费 $339', '有效', '财经数据专用'),
+(UUID(), '经济学人', 'economist.com', 'eco_reader_01', 'Eco!Reader2024', '2025-09-15', '年费 $189', '有效', '经济分析订阅');
 
 -- 初始化社交平台订阅账号示例数据
 INSERT INTO subscription_social_account (platform, platform_label, account_name, password, email, email_password, two_fa, status, remark) VALUES
@@ -481,7 +596,7 @@ INSERT INTO alert_monitor_task (task_name, target_type, target_ids, frequency, m
 ('社交平台账号监测', 'social', 's1,s2,s3', '30m', '00:00', '23:59', 2, 'h', 80, 50, 0, 1, 'sys,email,wechat', 'running');
 
 -- =====================================================
--- 11. 调度服务模块 (新增)
+-- 12. 调度服务模块 (新增)
 -- =====================================================
 
 -- 任务执行日志表（主调度中心）
@@ -535,3 +650,41 @@ ALTER TABLE collect_node ADD COLUMN IF NOT EXISTS api_url VARCHAR(255) COMMENT '
 UPDATE collect_node SET supported_types = 'website,social', api_port = 5000 WHERE node_id = 'NODE-001';
 UPDATE collect_node SET supported_types = 'website,social', api_port = 5000 WHERE node_id = 'NODE-002';
 UPDATE collect_node SET supported_types = 'website,social', api_port = 5000 WHERE node_id = 'NODE-003';
+
+-- =====================================================
+-- 13. 执行日志模块 (新增)
+-- =====================================================
+
+-- 分调度任务执行日志表
+DROP TABLE IF EXISTS slave_task_execution_log;
+CREATE TABLE slave_task_execution_log (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '日志ID',
+    execution_id VARCHAR(50) NOT NULL COMMENT '执行ID',
+    task_id VARCHAR(30) COMMENT '任务ID',
+    log_level VARCHAR(10) COMMENT '日志级别(INFO/WARN/ERROR/DEBUG)',
+    log_type VARCHAR(30) COMMENT '日志类型(TASK_START/NODE_SELECT/COLLECT_START/COLLECT_END/DATA_SEND/TASK_END/ERROR)',
+    message TEXT COMMENT '日志内容',
+    detail_data TEXT COMMENT '详细数据(JSON格式)',
+    node_id VARCHAR(30) COMMENT '节点ID',
+    log_time DATETIME COMMENT '日志时间',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    INDEX idx_execution_id (execution_id),
+    INDEX idx_task_id (task_id),
+    INDEX idx_log_level (log_level),
+    INDEX idx_log_time (log_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='分调度任务执行日志表';
+
+-- 扩展分调度任务执行表字段
+ALTER TABLE slave_task_execution ADD COLUMN IF NOT EXISTS task_name VARCHAR(100) COMMENT '任务名称';
+ALTER TABLE slave_task_execution ADD COLUMN IF NOT EXISTS task_type VARCHAR(20) COMMENT '任务类型';
+ALTER TABLE slave_task_execution ADD COLUMN IF NOT EXISTS node_ip VARCHAR(50) COMMENT '节点IP';
+ALTER TABLE slave_task_execution ADD COLUMN IF NOT EXISTS duration_seconds BIGINT COMMENT '执行耗时(秒)';
+ALTER TABLE slave_task_execution ADD COLUMN IF NOT EXISTS success_count INT COMMENT '成功数量';
+ALTER TABLE slave_task_execution ADD COLUMN IF NOT EXISTS fail_count INT COMMENT '失败数量';
+ALTER TABLE slave_task_execution ADD COLUMN IF NOT EXISTS collect_urls TEXT COMMENT '采集URL列表(JSON)';
+ALTER TABLE slave_task_execution ADD COLUMN IF NOT EXISTS channel_count INT COMMENT '频道数量';
+ALTER TABLE slave_task_execution ADD COLUMN IF NOT EXISTS collect_config TEXT COMMENT '采集配置(JSON)';
+ALTER TABLE slave_task_execution ADD COLUMN IF NOT EXISTS request_params TEXT COMMENT '请求参数(JSON)';
+ALTER TABLE slave_task_execution ADD COLUMN IF NOT EXISTS response_result TEXT COMMENT '响应结果(JSON)';
+ALTER TABLE slave_task_execution ADD COLUMN IF NOT EXISTS error_stack TEXT COMMENT '错误堆栈';
+ALTER TABLE slave_task_execution ADD COLUMN IF NOT EXISTS schedule_time DATETIME COMMENT '调度时间';

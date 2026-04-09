@@ -45,10 +45,10 @@ public interface PersonService {
     /**
      * 获取人物关联的网站
      */
-    List<Website> getPersonWebsites(Long personId);
+    List<Website> getPersonWebsites(String Code);
     
     /**
      * 获取人物关联的社交账号
      */
-    List<SocialAccount> getPersonAccounts(Long personId);
+    List<SocialAccount> getPersonAccounts(String Code);
 }

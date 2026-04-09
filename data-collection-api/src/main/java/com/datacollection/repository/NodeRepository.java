@@ -36,4 +36,6 @@ public interface NodeRepository extends JpaRepository<Node, Long> {
     
     @Query("SELECT n FROM Node n WHERE n.lastHeartbeat < :threshold AND n.status != 'ERROR'")
     List<Node> findOfflineNodes(LocalDateTime threshold);
+
+    List<Node> findByGroupCode(String code);
 }

@@ -12,9 +12,13 @@ import java.util.Optional;
 @Repository
 public interface WebsiteRepository extends JpaRepository<Website, Long> {
     
+    Website findByCode(String code);
+    
+    boolean existsByCode(String code);
+    
     Optional<Website> findByUrl(String url);
     
-    List<Website> findByOwnerId(Long ownerId);
+    List<Website> findByOwnerCode(String ownerCode);
     
     @Query("SELECT w FROM Website w WHERE " +
            "(:keyword IS NULL OR w.nameCn LIKE %:keyword% OR w.nameEn LIKE %:keyword% OR w.url LIKE %:keyword%) AND " +

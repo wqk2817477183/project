@@ -19,10 +19,10 @@ public class WebsiteSubscriptionAccount {
     private Long id;
     
     /**
-     * 关联的网站ID（来自信源管理）
+     * 关联的网站code（来自信源管理）
      */
-    @Column(name = "website_id")
-    private Long websiteId;
+    @Column(name = "website_code", length = 50)
+    private String websiteCode;
     
     /**
      * 网站名称

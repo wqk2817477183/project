@@ -4,13 +4,18 @@ import com.datacollection.entity.WebsiteChannel;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface WebsiteChannelRepository extends JpaRepository<WebsiteChannel, Long> {
     
-    List<WebsiteChannel> findByWebsiteId(Long websiteId);
+    Optional<WebsiteChannel> findByCode(String code);
     
-    void deleteByWebsiteId(Long websiteId);
+    boolean existsByCode(String code);
+    
+    List<WebsiteChannel> findByWebsiteCode(String websiteCode);
+    
+    void deleteByWebsiteCode(String websiteCode);
 
-    long countByWebsiteId(Long id);
+    long countByWebsiteCode(String websiteCode);
 }

@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -28,8 +29,15 @@ public class WebsiteServiceImpl implements WebsiteService {
         if (websiteRepository.findByUrl(website.getUrl()).isPresent()) {
             throw new RuntimeException("网站URL已存在");
         }
+        website.setCode(UUID.randomUUID().toString());
         website.setVersion(1);
         website.setStatus(1);
+        List<WebsiteChannel> websiteChannels = website.getWebsiteChannels();
+        for (WebsiteChannel channel : websiteChannels) {
+            channel.setWebsiteCode(website.getCode());
+            channel.setCode(UUID.randomUUID().toString());
+        }
+        websiteChannelRepository.saveAll(websiteChannels);
         return websiteRepository.save(website);
     }
     
@@ -38,6 +46,7 @@ public class WebsiteServiceImpl implements WebsiteService {
     public void batchImport(List<Website> websites) {
         for (Website website : websites) {
             if (websiteRepository.findByUrl(website.getUrl()).isEmpty()) {
+                website.setCode(UUID.randomUUID().toString());
                 website.setVersion(1);
                 website.setStatus(1);
                 websiteRepository.save(website);
@@ -74,8 +83,8 @@ public class WebsiteServiceImpl implements WebsiteService {
         Pageable pageable = PageRequest.of(page - 1, size);
         Page<Website> websites = websiteRepository.searchWebsites(keyword, language, domain, sourceType, pageable);
         for (Website website : websites) {
-            List<WebsiteChannel> byWebsiteId = websiteChannelRepository.findByWebsiteId(website.getId());
-            website.setWebsiteChannels(byWebsiteId);
+            List<WebsiteChannel> channels = websiteChannelRepository.findByWebsiteCode(website.getCode());
+            website.setWebsiteChannels(channels);
         }
         return websites;
     }
@@ -87,15 +96,18 @@ public class WebsiteServiceImpl implements WebsiteService {
     
     @Override
     public List<WebsiteChannel> getWebsiteChannels(Long websiteId) {
-        return websiteChannelRepository.findByWebsiteId(websiteId);
+        Website website = websiteRepository.findById(websiteId)
+                .orElseThrow(() -> new RuntimeException("网站不存在"));
+        return websiteChannelRepository.findByWebsiteCode(website.getCode());
     }
     
     @Override
     @Transactional
     public WebsiteChannel addChannel(Long websiteId, WebsiteChannel channel) {
-        websiteRepository.findById(websiteId)
+        Website website = websiteRepository.findById(websiteId)
                 .orElseThrow(() -> new RuntimeException("网站不存在"));
-        channel.setWebsiteId(websiteId);
+        channel.setCode(UUID.randomUUID().toString());
+        channel.setWebsiteCode(website.getCode());
         channel.setStatus(1);
         return websiteChannelRepository.save(channel);
     }
@@ -103,22 +115,26 @@ public class WebsiteServiceImpl implements WebsiteService {
     @Override
     @Transactional
     public WebsiteChannel updateChannel(Long websiteId, Long channelId, WebsiteChannel channel) {
+        Website website = websiteRepository.findById(websiteId)
+                .orElseThrow(() -> new RuntimeException("网站不存在"));
         WebsiteChannel existing = websiteChannelRepository.findById(channelId)
                 .orElseThrow(() -> new RuntimeException("栏目不存在"));
-        if (!existing.getWebsiteId().equals(websiteId)) {
+        if (!existing.getWebsiteCode().equals(website.getCode())) {
             throw new RuntimeException("栏目不属于该网站");
         }
         channel.setId(channelId);
-        channel.setWebsiteId(websiteId);
+        channel.setWebsiteCode(website.getCode());
         return websiteChannelRepository.save(channel);
     }
     
     @Override
     @Transactional
     public void deleteChannel(Long websiteId, Long channelId) {
+        Website website = websiteRepository.findById(websiteId)
+                .orElseThrow(() -> new RuntimeException("网站不存在"));
         WebsiteChannel channel = websiteChannelRepository.findById(channelId)
                 .orElseThrow(() -> new RuntimeException("栏目不存在"));
-        if (!channel.getWebsiteId().equals(websiteId)) {
+        if (!channel.getWebsiteCode().equals(website.getCode())) {
             throw new RuntimeException("栏目不属于该网站");
         }
         channel.setStatus(0);

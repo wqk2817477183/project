@@ -12,13 +12,17 @@ import java.util.Optional;
 @Repository
 public interface SocialAccountRepository extends JpaRepository<SocialAccount, Long> {
     
+    SocialAccount findByCode(String code);
+    
+    boolean existsByCode(String code);
+    
     Optional<SocialAccount> findByUrl(String url);
     
     Optional<SocialAccount> findByAccountId(String accountId);
     
     List<SocialAccount> findByPlatform(String platform);
     
-    List<SocialAccount> findByOwnerIdAndOwnerType(Long ownerId, String ownerType);
+    List<SocialAccount> findByOwnerCodeAndOwnerType(String ownerCode, String ownerType);
     
     @Query("SELECT s FROM SocialAccount s WHERE " +
            "(:keyword IS NULL OR s.name LIKE %:keyword% OR s.displayName LIKE %:keyword% OR s.accountId LIKE %:keyword% OR s.ownerName LIKE %:keyword%) AND " +

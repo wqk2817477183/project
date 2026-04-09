@@ -55,6 +55,9 @@ public class Node {
     
     @Column(name = "update_time")
     private LocalDateTime updateTime;
+
+    @Column(name = "group_code")
+    private String groupCode;
     
     @PrePersist
     protected void onCreate() {

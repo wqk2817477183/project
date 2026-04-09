@@ -8,7 +8,8 @@ spring:
     name: data-collection-api
   
   datasource:
-    url: jdbc:mysql://172.24.85.171:3306/data_collection?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    #url: jdbc:mysql://172.24.85.171:3306/data_collection?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    url: jdbc:mysql://127.0.0.1:3306/data_collection?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
     username: root
     password: root
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -31,7 +32,7 @@ spring:
   
   data:
     redis:
-      host: 172.24.85.171
+      host: 127.0.0.1
       port: 6379
       password: 
       database: 0

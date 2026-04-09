@@ -30,6 +30,10 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/auth/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                .requestMatchers("/sources/*/template").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/dict/languages/**").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/dict/countries/**").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/dict/fields/**").permitAll()
                 .requestMatchers("/**").authenticated()
             )
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
